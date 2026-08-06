@@ -277,6 +277,60 @@ def train(
 
     logger.info("Training complete. Best val AUC: %.4f", best_val_auc)
 
+    # Load best model for test evaluation
+    best_ckpt_path = Config.path(Config.CHECKPOINT_DIR) / "best_model.pth"
+    if best_ckpt_path.exists():
+        best_ckpt = torch.load(best_ckpt_path, map_location=Config.DEVICE)
+        model.load_state_dict(best_ckpt["model"])
+        best_threshold = best_ckpt.get("threshold", 0.5)
+        logger.info("Loaded best model for final test evaluation.")
+
+    # Run evaluation on TEST SET
+    test_ds = ChestXRayDataset(mode="test", transform=get_val_transforms(image_size))
+    test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False, collate_fn=collate_fn)
+
+    test_loss, test_true, test_prob = run_epoch(
+        model,
+        test_loader,
+        criterion,
+        None,
+        scaler,
+        use_amp,
+        train=False,
+        use_gan_balance=False,
+    )
+    
+    test_metrics = compute_classification_metrics(test_true, test_prob, threshold=best_threshold)
+    
+    logger.info(
+        "TEST RESULTS | test_loss=%.4f test_acc=%.4f test_auc=%.4f test_f1=%.4f",
+        test_loss,
+        test_metrics["accuracy"],
+        test_metrics["auc"],
+        test_metrics["f1"],
+    )
+
+    # Update metrics.json with test metrics
+    metrics_path = Config.path(Config.CHECKPOINT_DIR) / "metrics.json"
+    if metrics_path.exists():
+        with open(metrics_path, "r", encoding="utf-8") as f:
+            metrics_payload = json.load(f)
+    else:
+        metrics_payload = {}
+        
+    metrics_payload["test"] = {
+        "accuracy": test_metrics["accuracy"],
+        "auc": test_metrics["auc"],
+        "f1": test_metrics["f1"],
+        "precision": test_metrics["precision"],
+        "recall": test_metrics["recall"],
+        "confusion_matrix": test_metrics["confusion_matrix"],
+        "roc": test_metrics["roc"],
+    }
+    
+    with open(metrics_path, "w", encoding="utf-8") as f:
+        json.dump(metrics_payload, f, indent=2)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train unified pneumonia detection model")

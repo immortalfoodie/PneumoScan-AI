@@ -38,6 +38,7 @@ class Config:
     NUM_CLASSES: int = 1
     FPN_CHANNELS: int = 256
     DROPOUT: float = 0.5
+    INFERENCE_THRESHOLD: float = 0.89
 
     # Loss
     FOCAL_ALPHA: float = 0.25

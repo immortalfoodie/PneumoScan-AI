@@ -64,31 +64,48 @@ class ChestXRayDataset(Dataset):
         return grouped
 
     def _scan_dataset(self, include_synthetic: bool = False, synthetic_dir: Optional[str] = None) -> None:
-        split_dir = self.root_dir / self.split
-        if not split_dir.exists():
-            raise FileNotFoundError(f"Dataset split not found: {split_dir}")
+        # For 'val', reconstruct an 80/20 split from training data with seed=42.
+        # For 'test', use the official test folder.
+        # For 'train', use 80% of the training data (complement of val).
+        if self.split in ("train", "val"):
+            source_dir = self.root_dir / "train"
+        else:
+            source_dir = self.root_dir / self.split
+
+        if not source_dir.exists():
+            raise FileNotFoundError(f"Dataset split not found: {source_dir}")
 
         class_map = {"NORMAL": 0, "PNEUMONIA": 1}
+        all_samples: List[SampleItem] = []
         for cls_name, label in class_map.items():
-            cls_dir = split_dir / cls_name
+            cls_dir = source_dir / cls_name
             if not cls_dir.exists():
                 continue
-            for img_path in cls_dir.glob("*.jpeg"):
-                patient_id = img_path.stem
-                boxes = self.rsna_annotations.get(patient_id)
-                self.samples.append(SampleItem(img_path, label, boxes))
-            for img_path in cls_dir.glob("*.jpg"):
-                patient_id = img_path.stem
-                boxes = self.rsna_annotations.get(patient_id)
-                self.samples.append(SampleItem(img_path, label, boxes))
-            for img_path in cls_dir.glob("*.png"):
-                patient_id = img_path.stem
-                boxes = self.rsna_annotations.get(patient_id)
-                self.samples.append(SampleItem(img_path, label, boxes))
+            for pattern in ("*.jpeg", "*.jpg", "*.png"):
+                for img_path in sorted(cls_dir.glob(pattern)):
+                    patient_id = img_path.stem
+                    boxes = self.rsna_annotations.get(patient_id)
+                    all_samples.append(SampleItem(img_path, label, boxes))
+
+        if self.split in ("train", "val"):
+            import random as _rng
+            rng = _rng.Random(42)
+            indices = list(range(len(all_samples)))
+            rng.shuffle(indices)
+            split_point = int(len(indices) * 0.8)
+            if self.split == "train":
+                selected_indices = indices[:split_point]
+            else:
+                selected_indices = indices[split_point:]
+            self.samples = [all_samples[i] for i in selected_indices]
+        else:
+            self.samples = all_samples
+
         if include_synthetic and synthetic_dir:
             synth_root = Path(synthetic_dir)
             for img_path in list(synth_root.glob("*.png")) + list(synth_root.glob("*.jpg")):
                 self.samples.append(SampleItem(img_path, 1, None))
+
 
     def __len__(self) -> int:
         return len(self.samples)

@@ -49,17 +49,17 @@ class Generator(nn.Module):
         self.project = spectral_norm(nn.Linear(latent_dim, 4 * 4 * (base_features * 8)))
         self.block1 = nn.Sequential(
             spectral_norm(nn.ConvTranspose2d(base_features * 8, base_features * 4, 4, 2, 1)),
-            nn.BatchNorm2d(base_features * 4),
+            nn.LayerNorm([base_features * 4, 8, 8]),
             nn.ReLU(inplace=True),
         )
         self.block2 = nn.Sequential(
             spectral_norm(nn.ConvTranspose2d(base_features * 4, base_features * 2, 4, 2, 1)),
-            nn.BatchNorm2d(base_features * 2),
+            nn.LayerNorm([base_features * 2, 16, 16]),
             nn.ReLU(inplace=True),
         )
         self.block3 = nn.Sequential(
             spectral_norm(nn.ConvTranspose2d(base_features * 2, base_features, 4, 2, 1)),
-            nn.BatchNorm2d(base_features),
+            nn.LayerNorm([base_features, 32, 32]),
             nn.ReLU(inplace=True),
         )
         self.attention = SelfAttention(base_features)
@@ -105,7 +105,7 @@ class Discriminator(nn.Module):
             spectral_norm(nn.Conv2d(base_features * 4, base_features * 8, 4, 2, 1)),
             nn.LeakyReLU(0.2, inplace=True),
         )
-        self.classifier = nn.Conv2d(base_features * 8, 1, 4, 1, 0)
+        self.classifier = spectral_norm(nn.Conv2d(base_features * 8, 1, 4, 1, 0))
 
     def forward(self, x: Tensor) -> Tensor:
         x = self.block1(x)

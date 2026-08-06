@@ -416,14 +416,14 @@ def load_inference_threshold() -> float:
             payload = json.load(f)
             if "threshold" in payload:
                 threshold = float(payload["threshold"])
-                return threshold if 0.2 <= threshold <= 0.9 else 0.5
+                return threshold if 0.2 <= threshold <= 1.0 else 0.5
 
     ckpt_path = Config.path(Config.CHECKPOINT_DIR) / "best_model.pth"
     if ckpt_path.exists():
         payload = torch.load(ckpt_path, map_location="cpu")
         if isinstance(payload, dict) and "threshold" in payload:
             threshold = float(payload["threshold"])
-            return threshold if 0.2 <= threshold <= 0.9 else 0.5
+            return threshold if 0.2 <= threshold <= 1.0 else 0.5
 
     return 0.5
 
