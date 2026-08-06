@@ -7,13 +7,12 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-FF4B4B.svg)](https://streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 *An end-to-end clinical decision support tool that classifies, localizes, and explains pneumonia findings in chest X-rays — powered by a GAN-augmented DenseNet-FPN architecture.*
 
 ---
 
-[Features](#-features) · [Architecture](#-architecture) · [Quick Start](#-quick-start) · [App Pages](#-app-pages) · [Results](#-results) · [Dataset](#-dataset) · [License](#-license)
+[Features](#-features) · [Architecture](#-architecture) · [Quick Start](#-quick-start) · [App Pages](#-app-pages) · [Results](#-results) · [Dataset](#-dataset)
 
 </div>
 
@@ -226,8 +225,7 @@ PneumoScan/
 ├── checkpoints/                  # Saved model weights
 ├── chest_xray/                   # Dataset (not included in repo)
 ├── config.py                     # Centralized configuration
-├── requirements.txt              # Python dependencies
-└── LICENSE
+└── requirements.txt              # Python dependencies
 ```
 
 ---
@@ -245,12 +243,6 @@ This project uses the [Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/da
 ## 🛡️ Disclaimer
 
 > This tool is intended for **research and educational purposes only**. It is **not** a certified medical device and should **not** be used for clinical diagnosis. Always consult a qualified healthcare professional for medical decisions.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ---
 
